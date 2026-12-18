@@ -1,4 +1,5 @@
 export const name='Circuits', title='Circuits & Fuses', color='#ffcb63';
+export const deck='Circuit settings';
 export const hint='Tap a switch to open or close the circuit',hintIcon='bolt';
 export const keys='Use the deck switches or press 1 and 2. Press F to reset the fuse.';
 export const metrics=[['Voltage','bolt',color],['Current','wave','#5dedcf'],['Resistance','sliders','#7edcff'],['Power','bolt','#cfacff']];
@@ -51,14 +52,14 @@ export function update(s,sim,dt,api){
   sim.z=z;
 }
 export const mysteries=[
-  {question:'In series, which LED gets more current if the resistors differ?',answers:['LED 1','Both get the same'],setup:{mode:0},
+  {name:'Twin LEDs',question:'In series, which LED gets more current if the resistors differ?',answers:['LED 1','Both get the same'],setup:{mode:0},
    observe(s,{z}){return [+(z.i1===z.i2),'Both carry '+(z.i1*1000).toFixed(1)+' mA. A single path gives both indicators the same brightness.']}},
-  {question:'Open switch 1 in parallel. What happens to LED 2?',answers:['Stays lit','Goes dark'],setup:{mode:1},
+  {name:'Split path',question:'Open switch 1 in parallel. What happens to LED 2?',answers:['Stays lit','Goes dark'],setup:{mode:1},
    run(s){s.sw1=0},
    observe(s,{z}){return [+!z.i2,'LED 2 still has its own path to the battery. It carries '+(z.i2*1000).toFixed(1)+' mA.']}},
-  {question:'What happens if we close the shorting wire?',answers:['Both LEDs brighten','The fuse trips'],setup:{mode:3,sw2:0},
+  {name:'Short fuse',question:'What happens if we close the shorting wire?',answers:['Both LEDs brighten','The fuse trips'],setup:{mode:3,sw2:0},
    run(s){s.sw2=1},
-   observe(s,sim){return [+sim.tripped,'The fault would draw '+s.volts/.5+' A through just 0.5 Ω. The fuse opens to protect the circuit. Turn the short off and reset the fuse.']}}
+   observe(s,sim){return [+sim.tripped,'The short would draw '+s.volts/.5+' A through 0.5 Ω. The 150 mA fuse trips. Open the shorting wire, then reset the fuse.']}}
 ];
 function switches(s){
   return [[[303,121],[533,121]],[[303,121],[303,268]],[[303,121],[550,324]],[[303,121],[445,246]]][s.mode];
@@ -110,7 +111,12 @@ export function draw(c,s,sim,lens,t,locked){
   function load(x,y,num,i,hue){
     const resistance=num===1?s.r1:s.r2;
     box(x-32,y-12,64,24,'#e4c294','#fff0cf');
-    ['#8c482a','#412540','#ba4640','#926327'].forEach((col,j)=>line(x-20+j*13,y-11,x-20+j*13,y+11,col,6));
+    // Five-band code, three significant digits and a gold or black multiplier.
+    const bands=['#171921','#763e2a','#c52634','#f98d31','#ffdc33','#358b54','#1867bb','#914ccb','#777c87','#fff'];
+    const digits=String(resistance).padEnd(3,'0').slice(0,3);
+    const multiplier=resistance<100?'#c79423':bands[resistance===1000?1:0];
+    [...Array.from(digits,n=>bands[n]),multiplier,bands[1]].forEach((col,j)=>
+      line(x-22+j*10+(j===4?5:0),y-11,x-22+j*10+(j===4?5:0),y+11,col,5));
     text(resistance+' Ω',x,y+39);
     const a=x+101;
     box(a-14,y-13,28,26,'#223351');
@@ -130,7 +136,8 @@ export function draw(c,s,sim,lens,t,locked){
   wire(710,121,710,parallel?268:324,z.i1,1);
   if(parallel||s.mode===3){
     const y=parallel?268:246;
-    wire(246,121,246,y,z.i2,2);wire(246,y,710,y,z.i2,2);
+    const branch=parallel?z.i2:z.short;
+    wire(246,121,246,y,branch,2);wire(246,y,710,y,branch,2);
     if(parallel)wire(710,y,710,324,z.i,0);
   }
   wire(710,324,97,324,z.i,0);wire(97,324,97,121,z.i,0);
@@ -153,8 +160,13 @@ export function draw(c,s,sim,lens,t,locked){
   });
   load(parallel?436:368,121,1,z.i1,mint);
   load(parallel?436:601,parallel?268:121,2,z.i2,pink);
-  if(sim.tripped)text('Circuit open · Fix the fault and reset',449,211,pink,17);
-  else if(lens)text('I = V / R = '+s.volts+' V / '+(z.i?z.r.toFixed(1):'∞')+' Ω',447,202,color,18);
+  if(locked)text('READY TO TEST',449,202,'#b2c8eb',17);
+  else if(sim.tripped){
+    const fault=solve(s);
+    const tip=fault.short?'Open the shorting wire first':fault.i>limit?'Lower the voltage or raise resistance':'Reset the fuse to reconnect';
+    text(tip,460,202,pink,16);
+  }
+  else if(lens)text(z.i?'I = '+s.volts+' V / '+z.r.toFixed(1)+' Ω ≈ '+(z.i*1000).toFixed(1)+' mA':'Open path · I = 0 mA',447,202,color,18);
   else text(sim.heat>0?'Fuse heat '+Math.floor(sim.heat*100)+'%':z.i?'CURRENT FLOWING':'OPEN CIRCUIT',458,203,sim.heat?color:'#849ec3');
   return [s.volts+' V',(1000*z.i).toFixed(1)+' mA',(z.i?+z.r.toFixed(1):'∞')+' Ω',z.p.toFixed(2)+' W'];
 }

@@ -12,6 +12,7 @@
   <script type="module" src="./js/main.js"></script>
 </head>
 <body>
+<noscript>PocketLab needs JavaScript to run the experiments. Enable it and reload this page.</noscript>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header>
   <div class="wrap bar">
@@ -34,27 +35,28 @@
   </section>
   <div class="layout">
     <section class="bench panel" aria-label="Experiment">
-      <div id="modes" aria-label="Experiment modes"></div>
-      <section id="hypothesis" hidden></section>
+      <div id="modes" role="group" aria-label="Experiment modes"></div>
+      <section id="hypothesis" aria-live="polite" hidden></section>
       <div id="view">
         <canvas tabindex="0" id="scene" width="800" height="410" aria-describedby="help"></canvas>
         <div class="live"><b></b><span>Live</span></div>
+        <button id="pause" hidden>Pause</button>
         <button id="expand" title="Expand experiment" aria-label="Expand experiment" data-icon="expand"></button>
+        <div id="toast" role="status"></div>
         <div id="help"></div>
       </div>
-      <div id="metrics" aria-label="Live measurements"></div>
+      <div id="metrics" role="group" aria-label="Live measurements"></div>
     </section>
     <aside class="panel">
-      <div class="deck"><span data-icon="sliders"></span><h2>Control Deck</h2><button id="reset" title="Reset experiment"><span data-icon="reset"></span>Reset</button></div>
+      <div class="deck"><span data-icon="sliders"></span><h2 id="deck-title">Controls</h2><button id="reset" title="Reset experiment"><span data-icon="reset"></span>Reset</button></div>
       <div id="controls"></div>
     </aside>
   </div>
   <footer>
-    <div id="offline"><span data-icon="cloud"></span><span>Checking offline status</span></div>
+    <div id="offline" role="status"><span data-icon="cloud"></span><span>Checking offline status</span></div>
     <button id="install"><span data-icon="download"></span>Install Lab App</button>
   </footer>
 </main>
 <dialog aria-labelledby="modalTitle"><div class="deck"><h2 id="modalTitle"></h2><button id="close" aria-label="Close" data-icon="close"></button></div><div id="content"></div></dialog>
-<div id="toast" role="status"></div>
 </body>
 </html>

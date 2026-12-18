@@ -68,12 +68,13 @@ function nightSky(){
   const pixel=(x,y,col,a=1,b=1)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),a,b)};
   for(let i=0;i<w*h/360;i++){
     const x=rnd()*w,y=rnd()*h, col=['#6b6fba','#a996db','#d2dafe','#646aa7'][i%4];
+    if(y<112&&x<w*.37&&i%3)continue;
     pixel(x,y,col);
     if(i%17===0){pixel(x-1,y,col,3);pixel(x,y-1,col,1,3);pixel(x,y,'#fff')}
   }
   const compact=w<=370;
-  const px=Math.round(w*(compact ? .84 : Math.min(.575,1-214/w)));
-  const py=compact?80:73,r=compact?Math.min(15,Math.floor(w/15)):w<480?16:20;
+  const px=Math.round(w*(compact ? .84 : Math.min(.575,1-207/w)));
+  const py=compact?80:(innerHeight<=835&&w>425?62:73),r=compact?Math.min(15,Math.floor(w/15)):w<480?16:20;
   const halo=c.createRadialGradient(px,py,0,px,py,65);
   halo.addColorStop(0,'#be74f044');halo.addColorStop(1,'#7358dd00');
   c.fillStyle=halo;c.fillRect(px-65,py-65,130,130);
@@ -124,7 +125,15 @@ const badgeInfo=[
 let progress={badges:[],solved:[],sound:true,lens:false};
 try {
   const saved=JSON.parse(localStorage.getItem('pocketlab-v1'));
-  if(Array.isArray(saved?.badges)&&Array.isArray(saved.solved))Object.assign(progress,saved);
+  function ids(values,min,max){
+    if(!Array.isArray(values))return [];
+    return [...new Set(values.filter(id=>Number.isInteger(id)&&id>=min&&id<=max))];
+  }
+  progress.badges=ids(saved?.badges,0,badgeInfo.length-1);
+  progress.solved=ids(saved?.solved,1,9);
+  for(const key of ['sound','lens','read']){
+    if(typeof saved?.[key]==='boolean')progress[key]=saved[key];
+  }
 } catch {}
 function save(){try{localStorage.setItem('pocketlab-v1',JSON.stringify(progress))}catch{}}
 let timer;
@@ -157,7 +166,7 @@ function tone(notes,duration=.12,type='sine'){
 }
 function unlockAudio(){
   if(!window.AudioContext)return;
-  audio??=new AudioContext();
+  try{audio??=new AudioContext()}catch{return}
   if(audio.state==='suspended')audio.resume().catch(()=>{});
 }
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,unlockAudio,{capture:true});
@@ -182,7 +191,7 @@ $('#close').onclick=()=>$('dialog').close();
 $('dialog').onclick=e=>{if(e.target===$('dialog'))e.target.close()};
 $('#note').onclick=()=>{
   progress.read=true;preferences();
-  modal("Brother’s Lab Note",`<p>Hey, Chief Explorer!</p><p>I built you an unbreakable pocket lab so you can test your wildest ideas anywhere, even offline. Bend light, blow a virtual fuse or see what happens when molecules get moving.</p><p>My favorite part of an experiment is when nature surprises me. If your guess turns out wrong, you just found something worth exploring.</p><strong>Keep asking “what if?”<br>Love, your brother</strong>`);
+  modal("Brother’s Lab Note",`<p>Hey, Chief Explorer!</p><p>I made you a lab you can’t break. Go ahead and blow the virtual fuse. I put the reset button right there for a reason.</p><p>Here’s my challenge. Can you hit the gold sensor with the laser without moving the prism? Once you’ve got it, switch the prism to diamond and see where the light goes.</p><p>Try your own wild guesses, too. After the first visit, you can take the whole lab offline.</p><strong>Love,<br>Your brother</strong>`);
 };
 $('#badges').onclick=()=>modal('Discovery Badges',badgeInfo.map(([title,hint],i)=>
   '<div class="row">'+(progress.badges.includes(i)?sprite('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 9 mysteries explored</strong>');
@@ -190,14 +199,19 @@ $('#badges').onclick=()=>modal('Discovery Badges',badgeInfo.map(([title,hint],i)
 const scene=$('#scene'),ctx=scene.getContext('2d');
 let station,lab,state,sim,mode,prediction,locked,drag,scale,offsetX,offsetY;
 const sessions=[];
+const sandboxes=[];
+const portable=document.documentElement.hasAttribute('data-portable');
 const api={award,tone,notify, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
 function defaults(module){
   return Object.fromEntries(Object.entries(module.fields).map(([key,f])=>[key,f[2]]));
 }
 function switchLab(index,setup){
+  if(lab)$('#toast').textContent='';
   if(lab)sessions[station]={mode,state,sim,prediction,locked};
   station=index;lab=labs[index];
   document.documentElement.style.setProperty('--accent',lab.color);
+  document.body.dataset.lab=lab.name.toLowerCase();
+  $('#deck-title').textContent=lab.deck;
   $('#num').textContent='0'+(index+1);
   $('h1').textContent=lab.title;
   document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
@@ -212,6 +226,16 @@ labs.forEach(({name},i)=>{
   b.onclick=()=>switchLab(i);
   $('nav').append(b);
 });
+function chooseMode(n){
+  if(n===mode)return;
+  $('#toast').textContent='';
+  if(!mode)sandboxes[station]={state,sim};
+  if(!n&&sandboxes[station]){
+    ({state,sim}=sandboxes[station]);
+    mode=0;locked=false;prediction=null;
+    renderStation();
+  }else start(n);
+}
 function start(n,setup){
   mode=n;prediction=null;locked=n>0;
   state={...defaults(lab),...(setup||lab.mysteries[n-1]?.setup)};
@@ -222,10 +246,16 @@ function renderStation(){
   previousStill=null;drag=null;
   $('.live span').textContent=locked?'Predict':'Live';
   $('#view').scrollLeft=0;
-  $('#modes').innerHTML=['Free Play','Mystery 1','Mystery 2','Mystery 3'].map((label,i)=>
-    '<button aria-pressed="'+(i===mode)+'">'+icon(!i?'game':progress.solved.includes(station*3+i)?'check':'diamond')+label+'</button>').join('');
-  [...$('#modes').children].forEach((btn,i)=>btn.onclick=()=>start(i));
-  $('#help').innerHTML=icon(lab.hintIcon)+lab.hint;
+  $('#modes').innerHTML=['Free Play',...lab.mysteries.map(m=>m.name)].map((label,i)=>
+    '<button aria-pressed="'+(i===mode)+'" title="'+(i?'Mystery '+i+' · '+label:'Free Play')+'">'+
+    (!i?icon('game'):progress.solved.includes(station*3+i)?icon('check'):'<span class="number">0'+i+'</span>')+label+'</button>').join('');
+  [...$('#modes').children].forEach((btn,i)=>btn.onclick=()=>{
+    chooseMode(i);
+    $('#modes').children[i].focus({preventScroll:true});
+  });
+  $('#pause').hidden=lab!==kinetics||locked;
+  updatePause();
+  $('#help').innerHTML=locked?'Pick a prediction above to start.':icon(lab.hintIcon)+lab.hint;
   scene.setAttribute('aria-label',lab.title+'. '+lab.keys);
   scene.title=lab.keys;
   $('#metrics').innerHTML=lab.metrics.map(([label,glyph,color])=>
@@ -240,7 +270,7 @@ function hypothesis(){
   if(!mode)return;
   if(!locked){
     const [result,reason]=sim.observation;
-    area.innerHTML='<b>'+(prediction===result?'Prediction confirmed!':'Surprise!')+'</b> '+reason+' <strong>Try changing the controls.</strong>';
+    area.innerHTML='<b>'+(prediction===result?'Prediction confirmed.':'You picked “'+m.answers[prediction]+'”.')+'</b> '+reason;
     return;
   }
   area.innerHTML='<b>Predict</b> · '+m.question+'<div class="choice">'+m.answers.map((a,i)=>'<button aria-pressed="'+(prediction===i)+'">'+a+'</button>').join('')+'<button class="primary" '+(prediction===null?'disabled':'')+'>Run test</button></div>';
@@ -259,13 +289,19 @@ function hypothesis(){
     if([0,1,2].every(j=>progress.solved.some(k=>Math.floor((k-1)/3)===j)))ids.push(4);
     if(progress.solved.length===9)ids.push(5);
     award(...ids);save();
-    renderStation();
+    renderStation();scene.focus({preventScroll:true});
   });
   if(prediction!==null){
     area.querySelector('b').textContent='Hypothesis locked';
     buttons.forEach((button,i)=>{if(i<m.answers.length)button.disabled=true});
   }
 }
+function updatePause(){
+  if(lab!==kinetics)return;
+  $('#pause').textContent=sim.paused?'Resume':'Pause';
+  $('.live span').textContent=locked?'Predict':sim.paused?'Paused':'Live';
+}
+$('#pause').onclick=()=>{sim.paused=!sim.paused;updatePause()};
 $('#reset').onclick=()=>start(mode);
 function expand(){
   const on=document.body.classList.toggle('focus');
@@ -286,6 +322,11 @@ function setField(key,value){
   const [min,max]=lab.fields[key];
   state[key]=Math.min(max,Math.max(min,value));
   lab.changed?.(state,sim,key,api);
+  if(key==='mode'){
+    controls();
+    $('#field-mode').focus({preventScroll:true});
+    return;
+  }
   refresh.forEach(f=>f());
 }
 function controls(){
@@ -373,6 +414,7 @@ scene.onpointerdown=e=>{
     scene.setPointerCapture(e.pointerId);
     drag={target,id:e.pointerId,origin:point(e),start:{...state}};
     lab.select?.(state,sim,target,api);
+    if(target==='dial')lab.move(state,drag,...point(e));
     controls();
   }
 };
@@ -385,7 +427,7 @@ scene.onpointermove=e=>{
 };
 scene.onlostpointercapture=()=>{drag=null};
 scene.onkeydown=e=>{
-  if(!locked&&lab.key?.(state,sim,e,api)){
+  if(!locked&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&lab.key?.(state,sim,e,api)){
     e.preventDefault();controls();
   }
 };
@@ -398,10 +440,11 @@ function frame(now){
     sim.initialized=true;
     elapsed+=seconds;
     const wasTripped=sim.tripped;
-    lab.update(state,sim,seconds,api);
+    lab.update(state,sim,sim.paused?0:seconds,api);
     if(wasTripped!==sim.tripped)refresh.forEach(f=>f());
   }
   const w=scene.clientWidth,h=scene.clientHeight,dpr=devicePixelRatio||1;
+  const stacked=lab===kinetics&&w<=550&&h>=w*.8;
   if(w&&h){
     // Avoid redrawing thousands of identical frames while studying a static diagram.
     const still=locked||(lab===optics&&!sim.pulse);
@@ -421,11 +464,12 @@ function frame(now){
       }
     }
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);ctx.drawImage(grid,0,0);
-    scale=Math.min(w/800,(h-26)/400);
-    offsetX=(w-800*scale)/2;offsetY=(h-400*scale)/2;
+    const width=stacked?570:800,height=stacked?555:400;
+    scale=Math.min(w/width,(h-(stacked?76:26))/height);
+    offsetX=(w-width*scale)/2;offsetY=(h-height*scale)/2;
     ctx.setTransform(scale*dpr,0,0,scale*dpr,offsetX*dpr,offsetY*dpr);
     ctx.save();
-    const values=lab.draw(ctx,state,sim,progress.lens,locked||api.reduced?0:elapsed,locked);
+    const values=lab.draw(ctx,state,sim,progress.lens,locked||api.reduced?0:elapsed,locked,stacked);
     ctx.restore();
     values.forEach((v,i)=>{if(metrics[i].textContent!==v)metrics[i].textContent=v});
   }
@@ -463,8 +507,8 @@ function loadCode(code){
   }catch{return false}
 }
 $('#share').onclick=()=>{
-  const code=encode(),link=location.href.split('#')[0]+'#p='+code;
-  modal('Share Puzzle',`<p>Share this setup as a Free Play puzzle. Only the lab settings travel with it.</p>
+  const code=encode(),link=location.origin+location.pathname+'#p='+code;
+  modal('Share Puzzle',`<p>Send a friend the code to try this setup in Free Play. Your badges stay here.</p>
     <label>Setup code<input class="code" id="code" readonly></label>
     <div class="row"><button class="primary" id="copy">Copy link</button><button class="soft" id="short">Copy code</button></div>
     <label>Open a puzzle<input id="other" class="code" maxlength="100" placeholder="Enter a setup code" autocomplete="off" spellcheck="false"></label>
@@ -474,8 +518,11 @@ $('#share').onclick=()=>{
     try{await navigator.clipboard.writeText(text);$('#feedback').textContent='Copied!'}
     catch{$('#code').value=text;$('#code').select();$('#feedback').textContent='Select Copy to finish.'}
   }
+  $('#copy').hidden=portable||location.protocol==='file:';
+  $('#short').classList.toggle('primary',$('#copy').hidden);
   $('#copy').onclick=()=>copy(link);
   $('#short').onclick=()=>copy(code);
+  $('#other').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#load').click()}};
   $('#load').onclick=()=>{
     if(loadCode($('#other').value.trim()))$('dialog').close();
     else $('#feedback').textContent='That code looks incomplete. Check it and try again.';
@@ -483,7 +530,10 @@ $('#share').onclick=()=>{
 };
 function route(){
   if(location.hash.startsWith('#p=')&&loadCode(location.hash.slice(3)))return;
-  if(location.hash)notify('Invalid puzzle link. Opening Free Play.');
+  if(location.hash){
+    if(lab){notify('That puzzle link is incomplete.');return}
+    notify('That puzzle link is incomplete.');
+  }
   switchLab(0,defaults(optics));
 }
 window.addEventListener('hashchange',route);
@@ -503,6 +553,12 @@ window.addEventListener('appinstalled',()=>$('#install').hidden=true);
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('#install').hidden=true;
 async function offline(){
   const status=$('#offline span:last-child');
+  if(portable){
+    status.textContent='Offline copy';
+    $('#offline').classList.add('ready');
+    $('#install').hidden=true;
+    return;
+  }
   try{
     const workers=navigator.serviceWorker;
     const url=new URL('./sw.js',location.href);

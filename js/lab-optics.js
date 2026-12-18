@@ -1,13 +1,14 @@
 export const name='Optics', title='Laser & Refraction', color='#50f3d2';
-export const hint='Drag the laser, prism or mirrors to move them',hintIcon='move';
-export const keys='Press L, P, A or B to select the laser, prism or a mirror, then use the arrow keys.';
+export const deck='Optical bench';
+export const hint='Drag the dial to aim or move the laser, prism and mirrors.',hintIcon='move';
+export const keys='Use + or − to aim. Press L, P, A or B to select the laser, prism or a mirror, then use the arrow keys.';
 export const metrics=[['Incident angle','angle','#56e4ff'],['Refraction angle','bend','#ba9bff'],['Sensor','target','#ffc765']];
 const indices=[1,1.33,1.49,2.42],rad=Math.PI/180;
 export const fields={
   on:[0,1,1],angle:[-90,90,-14],wave:[400,700,650],material:[0,3,2],
   selected:[0,1,0],a:[-90,90,27],b:[-90,90,-28],
   lx:[58,742,106],ly:[48,352,237],px:[134,666,400],py:[125,275,197],
-  ax:[55,745,207],ay:[54,346,301],bx:[55,745,589],by:[54,346,89]
+  ax:[55,745,221],ay:[54,346,315],bx:[55,745,589],by:[54,346,89]
 };
 export function controls(s){
   return [
@@ -69,8 +70,11 @@ export function trace(s){
       N=[-e[1]/len,e[0]/len];
     });
     const gap=diff(sensor,p),along=dot(gap,d),perp=cross(gap,d);
-    if(along>0&&along<dist&&Math.abs(perp)<25){
-      dist=along;edge=-1;path.hit=true;path.bounces=Math.max(bounces,path.bounces);
+    // Stop at the first point in the active disk, even when the emitter starts inside.
+    const chord=Math.abs(perp)<=25?Math.sqrt(25**2-perp**2):-Infinity;
+    const entry=Math.max(0,along-chord);
+    if(along+chord>=0&&entry<dist){
+      dist=entry;edge=-1;path.hit=true;path.bounces=Math.max(bounces,path.bounces);
     }
     const q=add(p,d,dist);
     path.segments.push({p,q,power,primary});
@@ -102,23 +106,35 @@ export function update(s,sim,dt,api){
   sim.path=path;
 }
 export const mysteries=[
-  {question:'As light enters water from air, which way will it bend?',answers:['Toward the normal','Away from it'],setup:{material:1},
+  {name:'Water',question:'As light enters water from air, which way will it bend?',answers:['Toward the normal','Away from it'],setup:{material:1},
    observe(s,sim){const e=sim.path.events[0];return [+(e.ref>e.inc),'The normal is perpendicular to the surface. Light slows in water and bends from '+e.inc.toFixed(1)+'° to '+e.ref.toFixed(1)+'° toward it.']}},
-  {question:'At the second diamond face, will the main beam escape or reflect inside?',answers:['Escape','Reflect inside'],setup:{material:3,angle:0,ly:192},
+  {name:'Light trap',question:'At the second diamond face, will the main beam escape or reflect inside?',answers:['Escape','Reflect inside'],setup:{material:3,angle:0,ly:192},
    observe(s,sim){const e=sim.path.events[1];return [+!!e.tir,'The ray hits at '+e.inc.toFixed(1)+'°, past diamond’s 24.4° critical angle. Total internal reflection sends it back inside.']}},
-  {question:'Can two mirrors bring the beam to the sensor with air in the prism?',answers:['Yes','No'],setup:{material:0,angle:0,ly:295,ax:241,ay:295,a:-32,bx:329,by:115,b:-25},
+  {name:'Ricochet',question:'Can two mirrors bring the beam to the sensor with air in the prism?',answers:['Yes','No'],setup:{material:0,angle:0,ly:295,ax:241,ay:295,a:-32,bx:329,by:115,b:-25},
    observe(s,sim){const p=sim.path;return [+!p.hit,'The sensor '+(p.hit?'lit up after '+p.bounces+' reflections':'stayed dark')+'. Each mirror reflects light at the same angle it arrives.']}}
 ];
 export function hit(s,x,y){
+  const dx=x-s.lx,dy=y-s.ly,r=Math.hypot(dx,dy);
+  const dial=dx>=-8&&r>=55&&r<=84;
+  if(dial&&Math.hypot(dx-69*Math.cos(s.angle*rad),dy-69*Math.sin(s.angle*rad))<15)return 'dial';
   for(const k of ['l','a','b','p']){
-    if(Math.hypot(x-s[k+'x'],y-s[k+'y'])<(k==='p'?105:59))return k;
+    if(k==='p'){
+      const vertices=polygon(s);
+      if(vertices.every((p,i)=>cross(diff(vertices[(i+1)%3],p),diff([x,y],p))>=-1200))return k;
+    }else if(Math.hypot(x-s[k+'x'],y-s[k+'y'])<(k==='l'?55:59))return k;
   }
+  if(dial)return 'dial';
 }
 export function select(s,sim,k){
-  sim.focus=k;
+  sim.focus=k==='dial'?'l':k;
   if(k==='a'||k==='b')s.selected=+(k==='b');
 }
 export function move(s,{target,origin,start},x,y){
+  if(target==='dial'){
+    const dx=x-s.lx,dy=y-s.ly;
+    if(Math.hypot(dx,dy)>5)s.angle=Math.round(Math.atan2(dy,Math.max(0,dx))/rad);
+    return;
+  }
   for(const [i,key] of [target+'x',target+'y'].entries()){
     const [lo,hi]=fields[key];
     s[key]=Math.round(Math.max(lo,Math.min(hi,start[key]+[x,y][i]-origin[i])));
@@ -126,7 +142,8 @@ export function move(s,{target,origin,start},x,y){
 }
 export function key(s,sim,e){
   const k=e.key.toLowerCase(),v={arrowleft:[-5,0],arrowright:[5,0],arrowup:[0,-5],arrowdown:[0,5]}[k];
-  if(['a','b','l','p'].includes(k))select(s,sim,k);
+  if(['+','=','-'].includes(k))s.angle=Math.min(90,Math.max(-90,s.angle+(k==='-'?-1:1)));
+  else if(['a','b','l','p'].includes(k))select(s,sim,k);
   else if(v)move(s,{target:sim.focus,origin:[0,0],start:s},...v);
   else return false;
   return true;
@@ -142,6 +159,11 @@ function disc(c,x,y,r,col,stroke,width=1){
 function prism(c,s){
   const palette=['#bbd3ff','#47bfff','#66e6ff','#d69bff'],hue=palette[s.material];
   c.save();c.translate(s.px,s.py);
+  if(s.material===0){
+    c.setLineDash([7,6]);c.strokeStyle='#8596ba';c.lineWidth=1.6;
+    c.beginPath();c.moveTo(0,-124);c.lineTo(132,108);c.lineTo(-132,108);c.closePath();c.stroke();
+    c.restore();return;
+  }
   const tri=(coords,fill,stroke,width)=>{
     c.beginPath();coords.forEach(p=>c.lineTo(...p));c.closePath();c.fillStyle=fill;c.fill();
     if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
@@ -169,7 +191,20 @@ function prism(c,s){
 }
 function hardware(c,s,beam){
   c.save();
-  c.translate(s.lx,s.ly);c.rotate(s.angle*rad);
+  c.translate(s.lx,s.ly);
+  // The semicircular protractor is also a direct control for the laser.
+  c.strokeStyle='#506787';c.lineWidth=1;
+  c.beginPath();c.arc(0,0,69,-Math.PI/2,Math.PI/2);c.stroke();
+  for(let a=-90;a<=90;a+=5){
+    const long=a%30===0,v=dir(a*rad);
+    line(c,add([0,0],v,69),add([0,0],v,long?59:65),long?'#b4c8e4':'#6582aa',long?1.8:1);
+  }
+  c.beginPath();c.arc(0,0,69,0,s.angle*rad,s.angle<0);
+  c.strokeStyle=color;c.lineWidth=2;c.stroke();
+  disc(c,...add([0,0],dir(s.angle*rad),69),7,'#0c172b',color,2.5);
+  c.font='bold 15px monospace';c.textAlign='center';c.fillStyle=color;
+  c.fillText(s.angle+'°',-22,s.ly<84?65:-55);
+  c.rotate(s.angle*rad);
   const rect=(x,y,w,h,fill,r=3,border='#070e20')=>{
     c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
     c.strokeStyle=border;c.lineWidth=1.5;c.stroke();
@@ -233,6 +268,8 @@ export function draw(c,s,sim,xray,t,locked){
   if(sim.pulse>0)disc(c,0,0,33+65*(1.2-sim.pulse),'transparent',color,sim.pulse*3);
   c.restore();
   c.textAlign='center';c.fillStyle=glow;c.font='bold 14px monospace';
+  c.lineWidth=4;c.strokeStyle='#0a1225';
+  c.strokeText(active?'ENERGIZED':'SENSOR',sensor[0],sensor[1]-50);
   c.fillText(active?'ENERGIZED':'SENSOR',sensor[0],sensor[1]-50);
   const e=path.events[0];
   if(xray&&e){

@@ -6,10 +6,10 @@ I made this for a younger sibling whose favorite question is “What if?” A re
 
 ## Explore
 
-- In **Free Play**, drag the laser or mirrors, open a branch on the breadboard, or inject a catalyst. Turn on **X-Ray Math** to see the equations at work.
+- In **Free Play**, drag the laser’s dial to aim, open a branch on the breadboard, or inject a catalyst. Pause the reaction to inspect an impact. Your Free Play setup stays put while you try a mystery. Turn on **X-Ray Math** to see the equations at work.
 - In each of nine **Mysteries**, choose a prediction and run the preset. The result describes that trial. Adjust controls afterward or reset to repeat. All six badges reward investigation, including surprising results.
 - **Share Puzzle** copies a link or short code for a fresh run with the same controls and positions. Paste a code into that panel on another device. Links carry the setup after `#p=`, so they work without a sharing service.
-- Use Tab to reach the controls and arrows to adjust sliders. On the focused canvas, L/P/A/B selects the laser, prism or mirror, then arrows move it. In Circuits, 1/2 toggle switches and F resets the fuse. R refills Kinetics. Escape closes a dialog or exits the expanded view.
+- Use Tab to reach the controls and arrows to adjust sliders. On the focused canvas, L/P/A/B selects the laser, prism or mirror, then arrows move it. Use + or − to aim the laser. In Circuits, 1/2 toggle switches and F resets the fuse. R refills Kinetics. Escape closes a dialog or exits the expanded view.
 
 ## Run and install
 
@@ -21,7 +21,7 @@ Wait for **Offline Ready** on the first visit. **Install Lab App** opens the ava
 
 ## How the models work
 
-- **Optics** uses ray intersections, Snell’s law and unpolarized Fresnel power fractions. The laser angle increases clockwise from horizontal. Angles in the readouts are measured from the first surface normal. The wavelength colors the beam while refractive indices stay fixed. Mirrors are ideal. To keep tracing fast, rays below 0.9% power, beyond 18 interactions or past 120 segments are omitted.
+- **Optics** uses ray intersections, Snell’s law and unpolarized Fresnel power fractions. Drag the laser body to move it. The laser angle increases clockwise from horizontal. Angles in the readouts are measured from the first surface normal. The wavelength colors the beam while refractive indices stay fixed. Mirrors are ideal. To keep tracing fast, rays below 0.9% power, beyond 18 interactions or past 120 segments are omitted.
 - **Circuits** uses ideal wires, DC sources and ideal current-indicating LEDs with zero voltage drop. The meter shows supply voltage, total current, equivalent resistance and power. Electron speeds are illustrative and proportional to current. A simulated 150 mA fuse accumulates heat above its rating. A 0.5 Ω fault trips it immediately. Remove the fault before resetting. This is a virtual model, not wiring advice.
 - **Kinetics** uses a seeded two-dimensional gas. Changing concentration refills the chamber. Speeds scale with the square root of temperature. Elastic impacts conserve momentum and kinetic energy. An A–B impact above the normal collision energy threshold makes a double-mass C particle with conserved momentum. The catalyst lowers that threshold from 6.8 to 2.7 simulation units. The graph counts products in the last second. The pH indicator illustrates a color scale with neutrality at 7, independent of the reaction.
 

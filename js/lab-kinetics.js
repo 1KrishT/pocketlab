@@ -1,5 +1,6 @@
 export const name='Kinetics', title='Molecular Reactions', color='#c1a1ff';
-export const hint='Change the temperature to alter collision energy',hintIcon='wave';
+export const deck='Chamber settings';
+export const hint='Watch for gold products when blue and pink collide.',hintIcon='wave';
 export const keys='Press R to refill the chamber.';
 export const metrics=[['Reactants A + B','target','#6fe6ff'],['Product C','bolt','#ffe370'],['Reaction rate','wave',color]];
 export const fields={temp:[200,800,400,10],conc:[1,10,6],catalyst:[0,1,0],ph:[1,14,7]};
@@ -105,16 +106,18 @@ function trial(s){
   return sim.reactions.length;
 }
 export const mysteries=[
-  {question:'Which chamber makes more C in the first two seconds?',answers:['200 K','800 K'],setup:{temp:800},
-   observe(s){const cold=trial({...s,temp:200}),hot=trial(s);return [+(hot>cold),'Same starting pattern, two trials. At 200 K we got '+cold+' products, at 800 K we got '+hot+'. Faster molecules collide harder and more often.']}},
-  {question:'What changes when we inject a catalyst?',answers:['Lower energy barrier','Higher temperature'],
+  {name:'Heat race',question:'Which chamber makes more C in the first two seconds?',answers:['200 K','800 K'],setup:{temp:800},
+   observe(s){const cold=trial({...s,temp:200}),hot=trial(s);return [+(hot>cold),'In two seconds, the cool chamber made '+cold+' C molecules and the hot one made '+hot+'. Faster molecules collide harder and more often.']}},
+  {name:'Catalyst',question:'What changes when we inject a catalyst?',answers:['Lower energy barrier','Higher temperature'],
    run(s){s.catalyst=1},
    observe(s){return [+(barrier(s)>=6800),'The barrier falls from 6.8 to '+barrier(s)/1000+' energy units. More collisions can react at the same '+s.temp+' K.']}},
-  {question:'Which reading is neutral on this indicator?',answers:['pH 1','pH 7','pH 14'],setup:{ph:1},
+  {name:'Neutral',question:'Which reading is neutral on this indicator?',answers:['pH 1','pH 7','pH 14'],setup:{ph:1},
    run(s){s.ph=7},
    observe(s){return [s.ph===7?1:0,'At pH 7 the indicator turns green. Try both ends of the slider to compare acid and base colors.']}}
 ];
-export function draw(c,s,sim,lens,t,locked){
+export function draw(c,s,sim,lens,t,locked,stacked){
+  c.save();
+  if(stacked){c.translate(-6,-51);c.scale(1.17,1.17)}
   function text(str,x,y,hue='#e3ebff',size=16){
     c.fillStyle=hue;c.font='bold '+(size+2)+'px monospace';c.fillText(str,x,y);
   }
@@ -141,6 +144,9 @@ export function draw(c,s,sim,lens,t,locked){
     c.restore();
   }
   for(const [i,label] of ['● A','● B','● C'].entries())text(label,245+90*i,372,hues[i],18);
+  c.restore();
+  c.save();
+  if(stacked)c.translate(-499,352);
   rect(504,47,275,142,'#101c32','#3a4668');
   text('Activation energy',522,73);text((barrier(s)/1000).toFixed(1),714,73,color);
   const curve=(threshold,hue)=>{
@@ -149,13 +155,17 @@ export function draw(c,s,sim,lens,t,locked){
     c.strokeStyle=hue;c.lineWidth=3;c.stroke();
   };
   c.setLineDash([5,4]);curve(6800,'#7283a8');c.setLineDash([]);curve(barrier(s),color);
+  c.restore();
+  c.save();
+  if(stacked)c.translate(-214,192);
   rect(504,207,275,137,'#101c32','#3a4668');text('Products / second',522,233);
   const top=Math.max(5,...sim.history);
   text(''+top,523,259,'#92a3bd',14);text('0',523,327,'#92a3bd',14);
   c.strokeStyle='#364764';c.beginPath();c.moveTo(547,249);c.lineTo(547,322);c.lineTo(760,322);c.stroke();
   c.beginPath();sim.history.forEach((v,i)=>c.lineTo(760-(sim.history.length-1-i)*4.26,322-v/top*70));
   c.strokeStyle=hues[2];c.stroke();
-  if(lens)text('E = ½mv² · Impact '+(sim.energy/1000).toFixed(1),513,373,color);
+  c.restore();
+  if(lens)text('E = ½mv² · Impact '+(sim.energy/1000).toFixed(1),stacked?154:513,stacked?567:373,color);
   const count=sim.reactions.length;
   return [s.conc*8-2*count+'',count+'',rate(sim)+' /s'];
 }

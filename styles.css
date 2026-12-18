@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Inter","Segoe UI",Arial,sans-serif;min-height:100vh}
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+#sky{position:absolute;inset:0;width:100%;height:100vh;z-index:-1;image-rendering:pixelated}
 .wrap{width:min(1184px,92%);margin:auto}
 header{background:#090e20ed;border-bottom:1px solid #26304a}
 .bar,.brand,nav,button,.tools,.intro,.actions,.eyebrow,.deck,footer,#offline,.row,.live,#help,#modes,#metrics,.metric,.choice{display:flex;align-items:center}
@@ -90,7 +90,7 @@ aside{display:flex;flex-direction:column}
 .row label,.row>span{display:flex;align-items:center;gap:8px}
 .row svg{color:var(--accent);width:18px}
 input[type=range]{display:block;appearance:none;width:100%;height:28px;margin:0;--fill:linear-gradient(90deg,var(--accent) var(--p),#303d59 var(--p));background:transparent;touch-action:pan-y}
-input.rainbow[type=range]{--fill:linear-gradient(90deg,#8247ff,#424bff,#06caff,#09f790,#cafa29,#ffb02e,#ff4735,#fa1c45)}
+input.rainbow[type=range]{--fill:linear-gradient(90deg,#8b53ff,#406cff 20%,#26efff 32%,#29ff69 45%,#faff29 59%,#ff8b20 70%,#ff3952 83%,#ff214b)}
 input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:8px;background:var(--fill)}
 input[type=range]::-moz-range-track{height:7px;border-radius:8px;background:var(--fill)}
 input[type=range]::-webkit-slider-thumb{appearance:none;background:#112135;border:4px solid var(--accent);width:19px;height:19px;margin-top:-6px;border-radius:50%;box-shadow:0 1px 6px #0008}
@@ -121,7 +121,7 @@ dialog::backdrop{background:#040817bc;backdrop-filter:blur(5px)}
 #content .row div{flex:1}
 #content small{display:block;font-size:13px;color:var(--muted);font-weight:400}
 .code{font:14px var(--mono);margin:5px 0;cursor:text}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#19243e;border:1px solid #51658c;border-radius:12px;padding:12px 18px;box-shadow:0 10px 35px #0006;pointer-events:none;width:max-content;max-width:94%;text-align:center}
+#toast{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#19243e;border:1px solid #51658c;border-radius:12px;padding:12px 18px;box-shadow:0 10px 35px #0006;pointer-events:none;width:max-content;max-width:94%;text-align:center}
 #toast:empty{display:none}
 @media(max-width:1060px){
   .wrap{width:95%}.layout{grid-template-columns:minmax(0,1fr) 300px;gap:13px}
@@ -186,3 +186,46 @@ dialog::backdrop{background:#040817bc;backdrop-filter:blur(5px)}
   .focus #metrics{min-height:65px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Numbered experiment selector and on-bench controls */
+#modes .number{font:600 12px var(--mono);color:#8f9fc3;letter-spacing:1px}
+#modes [aria-pressed=true] .number{color:inherit}
+#pause{position:absolute;top:12px;right:56px;min-height:34px;font-size:13px;color:#dbe7ff;background:#111b32;border-color:#35405e}
+#pause:hover{background:#23314d}
+#help{font-size:clamp(11px,1vw,13px)}
+#view{overflow:hidden}
+
+#toast{font-size:13px;padding:6px 12px;color:var(--mint)}
+#toast:not(:empty)+#help{display:none}
+input[type=range]:focus-visible{outline-offset:1px}
+@media(min-width:851px) and (max-height:835px){
+  .bar{height:65px}
+  .intro{min-height:115px;padding:18px 0}
+  h1{font-size:clamp(30px,3vw,40px);margin-top:6px}
+  .actions{margin-bottom:4px}
+  #modes,.deck{height:58px}
+  #metrics{min-height:74px}
+  .group{padding:10px 0;gap:6px}
+  #view{min-height:clamp(330px,47vh,394px)}
+  footer{padding:7px 2px 15px}
+}
+@media(max-width:970px){
+  #help{font-size:11px}
+}
+@media(max-width:600px){
+  body[data-lab=kinetics]:not(.focus) #view{min-height:calc(90vw + 89px)}
+  #help{white-space:normal;line-height:1.35;text-align:center;justify-content:center;width:96%;padding:3px 5px;bottom:5px}
+  #help svg{display:none}
+  #modes button{white-space:nowrap;gap:3px;font-size:clamp(11px,3.1vw,13px)}
+  #modes .number{display:none}
+  #modes button:not(:first-child) svg{display:block;width:13px;height:13px}
+  #pause{top:6px;right:48px}
+  #toast{bottom:5px;font-size:12px}
+  input.code,select{font-size:16px}
+}
+@media(max-width:405px){
+  #modes button:first-child svg{display:none}
+  #modes button{padding:0 3px}
+  #modes button:not(:first-child) svg{display:none}
+  #modes button:not(:first-child):has(svg){text-decoration:underline;text-underline-offset:4px}
+}
