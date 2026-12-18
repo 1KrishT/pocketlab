@@ -1,11 +1,15 @@
 export const name='Kinetics', title='Molecular Reactions', color='#c1a1ff';
+export const explanation=`<p>One blue A and one pink B form a gold C when their collision has enough energy. The barrier and impact readings use the same model units. Temperature scales molecular speed. Changing the concentration starts a fresh sample.</p>
+<p><strong>Try it.</strong> Pause, switch the catalyst on and watch the barrier drop. Resume to see which collisions make a product. The graph counts products formed in the last second.</p>
+<p>The pH slider is a separate indicator demonstration. It uses a simplified color scale with neutral at pH 7. It does not change this reaction.</p>`;
 export const deck='Chamber settings';
 export const hint='Watch for gold products when blue and pink collide.',hintIcon='wave';
 export const keys='Press R to refill the chamber.';
 export const metrics=[['Reactants A + B','target','#6fe6ff'],['Product C','bolt','#ffe370'],['Reaction rate','wave',color]];
 export const fields={temp:[200,800,400,10],conc:[1,10,6],catalyst:[0,1,0],ph:[1,14,7]};
 const hues=['#54dcff','#ff81bd','#ffda61'];
-const indicator=ph=>'hsl('+((ph-1)*23)+' 85% 63%)';
+// Approximate universal-indicator colors, with yellow near 5 and green at 7.
+const indicator=ph=>'hsl('+[0,355,9,23,39,53,82,132,165,191,206,224,241,261,277][ph]+' 81% 66%)';
 const barrier=s=>s.catalyst?2700:6800;
 export function controls(s,sim){
   return [
@@ -147,8 +151,8 @@ export function draw(c,s,sim,lens,t,locked,stacked){
   c.restore();
   c.save();
   if(stacked)c.translate(-499,352);
-  rect(504,47,275,142,'#101c32','#3a4668');
-  text('Activation energy',522,73);text((barrier(s)/1000).toFixed(1),714,73,color);
+  rect(504,47,275,142,'#131e29','#35434c');
+  text('Energy barrier',522,73);text((barrier(s)/1000).toFixed(1),714,73,color);
   const curve=(threshold,hue)=>{
     c.beginPath();c.moveTo(522,152);c.bezierCurveTo(600,152,590,152-threshold/100,639,152-threshold/100);
     c.bezierCurveTo(692,152-threshold/100,679,170,761,170);
@@ -158,11 +162,17 @@ export function draw(c,s,sim,lens,t,locked,stacked){
   c.restore();
   c.save();
   if(stacked)c.translate(-214,192);
-  rect(504,207,275,137,'#101c32','#3a4668');text('Products / second',522,233);
+  rect(504,207,275,137,'#131e29','#35434c');text('Products / second',522,233);
   const top=Math.max(5,...sim.history);
-  text(''+top,523,259,'#92a3bd',14);text('0',523,327,'#92a3bd',14);
-  c.strokeStyle='#364764';c.beginPath();c.moveTo(547,249);c.lineTo(547,322);c.lineTo(760,322);c.stroke();
-  c.beginPath();sim.history.forEach((v,i)=>c.lineTo(760-(sim.history.length-1-i)*4.26,322-v/top*70));
+  c.strokeStyle='#384958';c.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const x=547+i*53.25;
+    c.beginPath();c.moveTo(x,248);c.lineTo(x,310);c.stroke();
+  }
+  text('−10 s',542,331,'#acbed1',12);text('now',737,331,'#acbed1',12);
+  text(''+top,523,259,'#92a3bd',14);text('0',523,314,'#92a3bd',14);
+  c.strokeStyle='#364764';c.beginPath();c.moveTo(547,249);c.lineTo(547,310);c.lineTo(760,310);c.stroke();
+  c.beginPath();sim.history.forEach((v,i)=>c.lineTo(760-(sim.history.length-1-i)*4.26,310-v/top*59));
   c.strokeStyle=hues[2];c.stroke();
   c.restore();
   if(lens)text('E = ½mv² · Impact '+(sim.energy/1000).toFixed(1),stacked?154:513,stacked?567:373,color);

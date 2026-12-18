@@ -13,7 +13,6 @@
 </head>
 <body>
 <noscript>PocketLab needs JavaScript to run the experiments. Enable it and reload this page.</noscript>
-<canvas id="sky" aria-hidden="true"></canvas>
 <header>
   <div class="wrap bar">
     <div class="brand"><span id="logo"></span>Pocket<span>Lab</span></div>
@@ -27,10 +26,10 @@
 </header>
 <main class="wrap">
   <section class="intro">
-    <div><div class="eyebrow"><i></i>STATION <span id="num"></span></div><h1></h1></div>
+    <div><div class="eyebrow">STATION <span id="num"></span></div><h1></h1></div>
     <div class="actions">
       <button id="lens" role="switch" aria-checked="false"><span data-icon="scan"></span>X-Ray Math<i class="toggle"></i></button>
-      <button id="share"><span data-icon="share"></span>Share Puzzle</button>
+      <button id="share"><span data-icon="share"></span>Share puzzle</button>
     </div>
   </section>
   <div class="layout">
@@ -54,6 +53,7 @@
   </div>
   <footer>
     <div id="offline" role="status"><span data-icon="cloud"></span><span>Checking offline status</span></div>
+    <button id="model">How the model works</button>
     <button id="install"><span data-icon="download"></span>Install Lab App</button>
   </footer>
 </main>

@@ -1,5 +1,5 @@
 const prefix='pocketlab:'+self.registration.scope+':';
-const version=prefix+'v2';
+const version=prefix+'v3';
 const files=['./','./index.html','./styles.css','./manifest.json','./js/main.js',
   './js/lab-optics.js','./js/lab-circuits.js','./js/lab-kinetics.js'];
 self.addEventListener('install',event=>{

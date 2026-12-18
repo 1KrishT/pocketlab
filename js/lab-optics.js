@@ -1,4 +1,7 @@
 export const name='Optics', title='Laser & Refraction', color='#50f3d2';
+export const explanation=`<p>The laser dial measures from the horizontal. The readings below the bench use a different reference. They measure angles from the normal, a line perpendicular to the first face the beam hits.</p>
+<p><strong>Try it.</strong> Keep the prism still and sweep from red to violet. A shorter wavelength usually bends more. The number next to the material is its refractive index at that wavelength.</p>
+<p>The model approximates dispersion with Cauchy’s equation. The mirrors are ideal, and the faintest reflections are omitted. The beam is exaggerated so you can trace its path.</p>`;
 export const deck='Optical bench';
 export const hint='Drag the dial to aim or move the laser, prism and mirrors.',hintIcon='move';
 export const keys='Use + or − to aim. Press L, P, A or B to select the laser, prism or a mirror, then use the arrow keys.';
@@ -10,18 +13,24 @@ export const fields={
   lx:[58,742,106],ly:[48,352,237],px:[134,666,400],py:[125,275,197],
   ax:[55,745,221],ay:[54,346,315],bx:[55,745,589],by:[54,346,89]
 };
+// Two-term Cauchy approximation anchored to the reference values at 650 nm.
+// Illustrative dispersion coefficients in square micrometres.
+const dispersion=[0,.0031,.0043,.0122];
+export function refractiveIndex(material,nm){
+  return indices[material]+dispersion[material]*(1/(nm/1000)**2-1/.65**2);
+}
 export function controls(s){
   return [
     [{key:'on',type:'toggle',label:'Laser emitter'}],
     [{key:'angle',label:'Laser angle',unit:'°',ends:['−90°','90°']}],
     [{key:'wave',label:'Wavelength',unit:' nm',rainbow:true,color:wavelength,ends:['400 nm','700 nm']}],
-    [{key:'material',label:'Prism material',type:'select',options:['Air  ·  n = 1.00','Water  ·  n = 1.33','Acrylic  ·  n = 1.49','Diamond  ·  n = 2.42']}],
+    [{key:'material',label:'Prism material',type:'select',options:['Air','Water','Acrylic','Diamond'],reading:()=>'n = '+refractiveIndex(s.material,s.wave).toFixed(3)}],
     [{key:'selected',label:'Mirror rotation',type:'choice',options:['A','B']},
      {key:s.selected?'b':'a',label:'Mirror '+(s.selected?'B':'A'),unit:'°'}]
   ];
 }
 function wavelength(n){
-  const stops=[[400,139,83,255],[460,64,108,255],[496,38,239,255],[535,41,255,105],[576,250,255,41],[610,255,139,32],[650,255,57,82],[700,255,33,75]];
+  const stops=[[400,139,83,255],[460,64,108,255],[496,38,239,255],[535,41,255,105],[576,250,255,41],[610,255,139,32],[650,255,54,47],[700,234,36,31]];
   const i=stops.findIndex(p=>p[0]>=n),a=stops[Math.max(0,i-1)],b=stops[i];
   return '#'+[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*(n-a[0])/(b[0]-a[0]||1)).toString(16).padStart(2,'0')).join('');
 }
@@ -83,7 +92,7 @@ export function trace(s){
       cast(q,add(d,N,-2*dot(d,N)),power,inGlass,depth+1,bounces+1,primary);
       return;
     }
-    const n=indices[s.material],event=snell(d,N,inGlass?n:1,inGlass?1:n);
+    const n=refractiveIndex(s.material,s.wave),event=snell(d,N,inGlass?n:1,inGlass?1:n);
     if(primary)path.events.push({...event,q});
     if(event.transmitted)cast(q,event.transmitted,power*(1-event.R),!inGlass,depth+1,bounces,primary);
     cast(q,event.reflection,power*event.R,inGlass,depth+1,bounces,primary&&event.tir);
@@ -157,7 +166,7 @@ function disc(c,x,y,r,col,stroke,width=1){
   c.fillStyle=col;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
 }
 function prism(c,s){
-  const palette=['#bbd3ff','#47bfff','#66e6ff','#d69bff'],hue=palette[s.material];
+  const palette=['#ced5de','#7bc3eb','#93dcef','#cfb9fd'],hue=palette[s.material];
   c.save();c.translate(s.px,s.py);
   if(s.material===0){
     c.setLineDash([7,6]);c.strokeStyle='#8596ba';c.lineWidth=1.6;
@@ -168,25 +177,23 @@ function prism(c,s){
     c.beginPath();coords.forEach(p=>c.lineTo(...p));c.closePath();c.fillStyle=fill;c.fill();
     if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
   };
-  const top=[0,-124],left=[-132,108],right=[132,108],center=[0,29];
-  const g=c.createLinearGradient(-118,-60,110,130);
-  ['#569ff287','#294fa455','#4877db77','#a279ff66','#7addeea6'].forEach((v,i)=>g.addColorStop(i/4,v));
-  c.lineJoin='round';c.shadowColor=hue;c.shadowBlur=14;
-  tri([top,left,right],g,hue,2.5);c.shadowBlur=0;
-  tri([top,center,left],hue+'17',hue+'66',1);
-  tri([top,center,right],'#6676ee22');
-  tri([left,center,right],'#3954b755',hue+'77',1);
-  tri([top,left,[-114,98],[0,-100]],'#c9fdff55');
-  tri([top,right,[114,98],[0,-100]],'#ab95ff66');
-  tri([left,right,[114,98],[-114,98]],'#8dcfff80');
-  tri([[0,-100],[114,98],[-114,98]],'#ffffff04',hue+'aa',1.3);
+  const top=[0,-124],left=[-132,108],right=[132,108];
+  // The polished bevels follow the traced boundary.
+  c.lineJoin='round';
+  c.shadowColor='#000b';c.shadowOffsetY=7;c.shadowBlur=10;
+  const g=c.createLinearGradient(-120,-46,128,97);
+  for(const [at,tint] of [[0,'#efffff98'],[.27,hue+'45'],[.31,hue+'24'],[.65,hue+'15'],[.87,hue+'56'],[1,'#eaffffbc']])g.addColorStop(at,tint);
+  tri([top,left,right],g,hue,1.8);
+  c.shadowColor='transparent';c.shadowOffsetY=0;
+  tri([top,left,[-119,100],[0,-108]],'#dffbff88');
+  tri([top,right,[119,100],[0,-108]],hue+'70');
+  tri([left,right,[119,100],[-119,100]],'#7799afbb');
+  tri([[0,-108],[119,100],[-119,100]],'#96c3dc0c','#eafcffb3',1);
   line(c,[-130,107],[0,-122],'#eaffff',2);
-  line(c,[0,-122],[131,107],'#bebeff',2);
-  line(c,[-128,107],[129,107],'#94dcff',2);
-  for(const [x,y] of [[0,-123],[-131,108],[131,108],[-45,-45]]){
-    c.shadowColor=hue;c.shadowBlur=10;disc(c,x,y,2.6,'white');
-    line(c,[x-9,y],[x+9,y],'#e0fcffb0');line(c,[x,y-8],[x,y+8],'#e0fcffb0');
-  }
+  line(c,[0,-122],[131,107],hue,2);
+  line(c,[-128,107],[129,107],'#bcdeea',2);
+  line(c,[-109,103],[53,103],'#faffff99',1.5);
+  line(c,[3,-109],[66,2],'#fbffffe0',1.5);
   c.restore();
 }
 function hardware(c,s,beam){
@@ -246,23 +253,24 @@ function lens(c,e){
   arc(N,[-d[0],-d[1]],36,inc);
   if(!tir)arc([-N[0],-N[1]],e.transmitted,42,ref);
   c.fillStyle='#101a30ef';c.fillRect(156,5,488,39);c.fillStyle='#eafaff';c.font='bold 19px monospace';
-  c.fillText(tir?'Total internal reflection':n1.toFixed(2)+'·sin('+inc.toFixed(1)+'°) = '+n2.toFixed(2)+'·sin('+ref.toFixed(1)+'°)',400,31);
+  c.fillText(tir?'Total internal reflection':n1.toFixed(3)+'·sin('+inc.toFixed(1)+'°) = '+n2.toFixed(3)+'·sin('+ref.toFixed(1)+'°)',400,31);
 }
 export function draw(c,s,sim,xray,t,locked){
   const path=locked?{segments:[],events:[]} : sim.path,beam=wavelength(s.wave);
   prism(c,s);
   for(const {p,q,power} of path.segments){
     c.save();c.globalAlpha=Math.pow(power,.45);
-    c.shadowColor=beam;c.shadowBlur=14;line(c,p,q,beam+'55',9);line(c,p,q,beam,4);
-    c.shadowBlur=0;line(c,p,q,'#fff5ed',1.45);
-    c.shadowColor=beam;c.shadowBlur=13;disc(c,...q,4,'white',beam,2);
+    c.shadowColor=beam;c.shadowBlur=9;line(c,p,q,beam+'39',7);line(c,p,q,beam,3);
+    c.shadowBlur=0;line(c,p,q,'#fff5ed',1);
+    c.shadowColor=beam;c.shadowBlur=10;disc(c,...q,2.5,'white',beam,1.5);
     c.restore();
   }
   hardware(c,s,beam);
   const active=path.hit,glow=active?color:'#ffbc50';
-  c.save();c.translate(...sensor);c.shadowBlur=active?25:10;c.shadowColor=glow;
-  disc(c,0,0,32,'#111930',glow,2);c.shadowBlur=0;
-  disc(c,0,0,25,glow+'20',glow,2);disc(c,0,0,16,'#111930',glow,2);
+  c.save();c.translate(...sensor);c.shadowBlur=active?20:0;c.shadowColor=glow;
+  disc(c,0,0,36,'#101820','#667688',1.8);
+  disc(c,0,0,31,'#202831','#0a0e13',3);c.shadowBlur=0;
+  disc(c,0,0,25,glow+'20',glow,2);disc(c,0,0,16,'#131a21',glow,1.5);
   disc(c,0,0,7,glow);
   for(let i=0;i<4;i++){c.rotate(Math.PI/2);line(c,[22,0],[39,0],glow,2.5)}
   if(sim.pulse>0)disc(c,0,0,33+65*(1.2-sim.pulse),'transparent',color,sim.pulse*3);

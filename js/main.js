@@ -10,7 +10,7 @@ const paths = {
   mute:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6l-6 6',
   share:'M9 11l7-4m-7 6 7 4 M9 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   scan:'M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4 M3 12h18m-12-3h6m-6 6h6',
-  game:'M8 6h8q4 0 5 6l1 5q-1 5-6-1H8q-5 6-6 1l1-5q1-6 5-6z M6 11h4m-2-2v4m7-1h.2m2-2h.2',
+  play:'M6 4l13 8-13 8z',
   diamond:'M12 2l9 10-9 10-9-10z M12 8v5m0 3h.1',
   check:'M4 12l5 5L20 6',
   sliders:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M7 4h4v4H7z M13 10h4v4h-4z M7 16h4v4H7z',
@@ -31,88 +31,23 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 
-// Hand-drawn sprites encoded as local SVG data URLs.
-const sprites = {
-  logo:['.....wwwwww....','.....w....w..g.','......w..w.....','...g..w..w.....','......w..w.....','.....w....w....','.....w....w....','....w..ggggw...','...wgggggttgw..','...wggwggggtw..','..wggggggwtttw.','.wggwgggggttttw','.wgggggtttttttw','.wttttttttttttw','..wwwwwwwwwwww.'],
-  Optics:['.......w.......','......wcw......','......wcw......','.....wcbvw.....','.....wcbvw.....','....wccbbvw....','....wcbbvvw....','...wccbbvvvw...','...wcbbvvppw...','..wccbbvvpppw..','..wcbbvvppppw..','.wccbbvvpppppw.','.wwwwwwwwwwwww.'],
-  Circuits:['.......yyy...','......yya....','.....yyya....','....yyya.....','...yyyya.....','..yyyyyyyyya.','.yyyyyyyyya..','.....ayyya...','.....ayya....','....ayya.....','....aya......','...ya........','...a.........'],
-  Kinetics:['.....ppp.....','....pwwpv....','....pwppv....','....vppvv....','.....vvv.....','....v...v....','...v.....v...','..vv.....vv..','.ppp.....ppp.','pwwpv...pwwpv','pwppv...pwppv','vppvv...vppvv','.vvv.....vvv.'],
-  trophy:['..yyyyyyyyy..','yyywyyyyyyaay','y.ywyyyyyya.y','y.ywyyyyyya.y','.yaayyyyyaay.', '..yaayyaaay..','....aaaaa....','.....aya.....','.....aya.....','...yyyyyyy...','..aaaaaaaaa..']
+const drawings = {
+  logo:'<path d="M11 4h10m-9 0v10L4 26q-1 3 3 3h18q4 0 3-3l-8-12V4" stroke="#eaf4f8" stroke-width="2.6"/><path d="M11 19h10l5 8H6z" fill="#55ddc4"/><path d="M12 9h3m-3 4h3" stroke="#eaf4f8"/><circle cx="18" cy="22" r="1.5" fill="#163738"/>',
+  Optics:'<path d="M16 3 2 27h28Z" stroke="#63e2d0"/><path d="m1 16 10-2 11 2 9 5" stroke="#eef7fa"/><path d="m22 16 9 9" stroke="#63e2d0"/>',
+  Circuits:'<path d="M1 16h6l3-7 4 14 4-14 4 14 3-7h6" stroke="#f7c56c"/>',
+  Kinetics:'<g stroke="#c4affc"><circle cx="16" cy="8" r="5"/><circle cx="7" cy="24" r="5"/><circle cx="25" cy="24" r="5"/><path d="m13 12-4 7m10-7 4 7"/></g>',
+  trophy:'<g stroke="#edc26f"><path d="M8 4h16v7a8 8 0 0 1-16 0V4Zm0 3H3q0 9 7 9m14-9h5q0 9-7 9m-6 3v8m-6 1h12"/></g>'
 };
-function sprite(name,size) {
-  const rows=sprites[name], colors={w:'#eefaff',g:'#4effd2',t:'#0abaaf',c:'#6ffaff',b:'#4499ff',v:'#8f5aff',p:'#d29aff',y:'#ffdc5e',a:'#ee911b'};
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+rows[0].length+' '+rows.length+'" shape-rendering="crispEdges">';
-  for(const [c,color] of Object.entries(colors)){
-    let d='';
-    rows.forEach((row,y)=>[...row].forEach((pixel,x)=>{if(pixel===c)d+='M'+x+' '+y+'h1v1h-1z'}));
-    if(d)svg+='<path fill="'+color+'" d="'+d+'"/>';
-  }
+function illustration(name,size){
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">'+drawings[name]+'</svg>';
   const img=new Image(size,size);
   img.alt='';
-  img.src='data:image/svg+xml,'+encodeURIComponent(svg+'</svg>');
+  img.src='data:image/svg+xml,'+encodeURIComponent(svg);
   return img;
 }
-$('#logo').append(sprite('logo',39));
+$('#logo').append(illustration('logo',35));
 $('link[rel=icon]').href=$('#logo img').src;
-$('#trophy').append(sprite('trophy',22));
-
-// A low-resolution landscape keeps every star, ridge and ring on the same pixel grid.
-function nightSky(){
-  const sky=$('#sky'), c=sky.getContext('2d');
-  const w=sky.width=Math.ceil(innerWidth/2), h=sky.height=Math.ceil(innerHeight/2);
-  let seed=187;
-  const rnd=()=> (seed=seed*16807%2147483647)/2147483647;
-  const gradient=c.createLinearGradient(0,0,0,h);
-  ['#090e21','#172049','#3c367c','#7553a2','#342b66','#10152c','#090d19'].forEach((col,i)=>gradient.addColorStop([0,.23,.43,.58,.68,.84,1][i],col));
-  c.fillStyle=gradient;c.fillRect(0,0,w,h);
-  const pixel=(x,y,col,a=1,b=1)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),a,b)};
-  for(let i=0;i<w*h/360;i++){
-    const x=rnd()*w,y=rnd()*h, col=['#6b6fba','#a996db','#d2dafe','#646aa7'][i%4];
-    if(y<112&&x<w*.37&&i%3)continue;
-    pixel(x,y,col);
-    if(i%17===0){pixel(x-1,y,col,3);pixel(x,y-1,col,1,3);pixel(x,y,'#fff')}
-  }
-  const compact=w<=370;
-  const px=Math.round(w*(compact ? .84 : Math.min(.575,1-207/w)));
-  const py=compact?80:(innerHeight<=835&&w>425?62:73),r=compact?Math.min(15,Math.floor(w/15)):w<480?16:20;
-  const halo=c.createRadialGradient(px,py,0,px,py,65);
-  halo.addColorStop(0,'#be74f044');halo.addColorStop(1,'#7358dd00');
-  c.fillStyle=halo;c.fillRect(px-65,py-65,130,130);
-  for(let x=-2*r;x<=2*r;x++)for(let y=-r*1.4;y<=r*1.4;y++){
-    const d=Math.hypot(x,y)/r,t=(y+.3*x)/r;
-    const ring=Math.hypot((x-.3*y)*.51,t*r*3.8)/r;
-    if(d<=1){
-      const band=Math.floor((t+.07*Math.sin(x/6)+1.1)*9);
-      const stripes='22233322221121111000';
-      let shade=Number(stripes[band]||0);
-      if(Math.hypot(x+r*.34,y+r*.36)>r*1.08)shade--;
-      if(d>.94&&y<0)shade=3;
-      pixel(px+x,py+y,['#47358a','#6843b6','#975bdb','#d384ee','#ffc3db'][1+shade]);
-    }
-    if(ring>.74&&ring<1.04&&(t>0||d>1))pixel(px+x,py+y,ring<.82?'#a06ce2':t>0?'#ffbcda':'#b481d5');
-  }
-  for(const [a,b] of [[.39,72],[.94,62],[.11,127]]){
-    for(let i=0;i<22;i++)pixel(a*w+i,b-i*.43,'rgba(159,185,255,'+(1-i/22)+')');
-  }
-  for(let layer=0;layer<5;layer++){
-    let noise=0;
-    for(let x=0;x<w;x++){
-      noise=noise*.94+(rnd()-.5)*3;
-      const ridge=h*(.48+.083*layer)+Math.sin(x*.034+layer*7)*16+Math.sin(x*.11+layer)*4+noise;
-      const color=['#453f87','#31336c','#222657','#151c3e','#090e20'][layer];
-      pixel(x,ridge,color,1,h);
-      if(layer>1&&rnd()<.21){
-        const s=Math.floor((rnd()+.1)*(layer-1)*12);
-        for(let j=0;j<s;j++){
-          const half=Math.floor((j%5+j*.5)*.32);
-          pixel(x-half,ridge-s+j,color,half*2+1,4);
-        }
-      }
-    }
-  }
-}
-nightSky();
-window.addEventListener('resize',nightSky);
+$('#trophy').append(illustration('trophy',20));
 
 const badgeInfo=[
   ['Chain Reaction','Light the optical sensor.'],
@@ -193,8 +128,9 @@ $('#note').onclick=()=>{
   progress.read=true;preferences();
   modal("Brother’s Lab Note",`<p>Hey, Chief Explorer!</p><p>I made you a lab you can’t break. Go ahead and blow the virtual fuse. I put the reset button right there for a reason.</p><p>Here’s my challenge. Can you hit the gold sensor with the laser without moving the prism? Once you’ve got it, switch the prism to diamond and see where the light goes.</p><p>Try your own wild guesses, too. After the first visit, you can take the whole lab offline.</p><strong>Love,<br>Your brother</strong>`);
 };
+$('#model').onclick=()=>modal(lab.name+' · How the model works',lab.explanation);
 $('#badges').onclick=()=>modal('Discovery Badges',badgeInfo.map(([title,hint],i)=>
-  '<div class="row">'+(progress.badges.includes(i)?sprite('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 9 mysteries explored</strong>');
+  '<div class="row">'+(progress.badges.includes(i)?illustration('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 9 mysteries explored</strong>');
 
 const scene=$('#scene'),ctx=scene.getContext('2d');
 let station,lab,state,sim,mode,prediction,locked,drag,scale,offsetX,offsetY;
@@ -222,7 +158,7 @@ function switchLab(index,setup){
 }
 labs.forEach(({name},i)=>{
   const b=document.createElement('button');
-  b.append(sprite(name,27),name);
+  b.append(illustration(name,23),name);
   b.onclick=()=>switchLab(i);
   $('nav').append(b);
 });
@@ -245,10 +181,11 @@ function start(n,setup){
 function renderStation(){
   previousStill=null;drag=null;
   $('.live span').textContent=locked?'Predict':'Live';
+  $('.live').classList.toggle('idle',locked);
   $('#view').scrollLeft=0;
   $('#modes').innerHTML=['Free Play',...lab.mysteries.map(m=>m.name)].map((label,i)=>
     '<button aria-pressed="'+(i===mode)+'" title="'+(i?'Mystery '+i+' · '+label:'Free Play')+'">'+
-    (!i?icon('game'):progress.solved.includes(station*3+i)?icon('check'):'<span class="number">0'+i+'</span>')+label+'</button>').join('');
+    (!i?icon('play'):progress.solved.includes(station*3+i)?icon('check'):'<span class="number">0'+i+'</span>')+label+'</button>').join('');
   [...$('#modes').children].forEach((btn,i)=>btn.onclick=()=>{
     chooseMode(i);
     $('#modes').children[i].focus({preventScroll:true});
@@ -298,6 +235,7 @@ function hypothesis(){
 }
 function updatePause(){
   if(lab!==kinetics)return;
+  $('.live').classList.toggle('idle',locked||!!sim.paused);
   $('#pause').textContent=sim.paused?'Resume':'Pause';
   $('.live span').textContent=locked?'Predict':sim.paused?'Paused':'Live';
 }
@@ -346,7 +284,10 @@ function controls(){
         b.onclick=()=>{item.action(api);refresh.forEach(f=>f())};
         refresh.push(()=>b.textContent=item.text());continue;
       }
-      row.innerHTML='<label for="'+id+'">'+label+'</label>';
+      const caption=document.createElement(type==='choice'?'span':'label');
+      caption.textContent=label;
+      if(type!=='choice')caption.htmlFor=id;
+      row.append(caption);
       if(type==='toggle'){
         const button=document.createElement('button');
         button.id=id;button.setAttribute('role','switch');button.setAttribute('aria-label',label);
@@ -370,7 +311,12 @@ function controls(){
         options.forEach((name,i)=>input.add(new Option(name,i)));
         input.onchange=()=>setField(key,input.selectedIndex);
         box.append(input);
-        refresh.push(()=>input.selectedIndex=state[key]);
+        const reading=document.createElement('output');
+        if(item.reading)row.append(reading);
+        refresh.push(()=>{
+          input.selectedIndex=state[key];
+          if(item.reading)reading.textContent=item.reading();
+        });
       }else{
         const [min,max,,step=1]=lab.fields[key];
         const input=document.createElement('input'), out=document.createElement('output');
@@ -452,20 +398,26 @@ function frame(now){
     if(still&&stamp===previousStill){requestAnimationFrame(frame);return}
     previousStill=stamp;
     const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
-    if(!grid||scene.width!==pw||scene.height!==ph){
+    if(!grid||grid.station!==station||scene.width!==pw||scene.height!==ph){
       scene.width=pw;scene.height=ph;
-      grid=document.createElement('canvas');grid.width=pw;grid.height=ph;
+      grid=document.createElement('canvas');grid.width=pw;grid.height=ph;grid.station=station;
       const g=grid.getContext('2d');g.scale(dpr,dpr);
       const step=w<560?16:24;
       for(let i=-Math.ceil(w/step/2);i<=w/step/2;i++)for(let j=-Math.ceil(h/step/2);j<=h/step/2;j++){
         const x=w/2+step*i,y=h/2+step*j;
-        g.fillStyle='#334664';g.fillRect(x,y,1.4,1.4);
-        if(!(i%4||j%4)){g.fillStyle='#425876';g.fillRect(x-3,y,7,1);g.fillRect(x,y-3,1,7)}
+        // Recessed mounting holes on the optical breadboard.
+        if(lab===optics){
+          const r=step/12;
+          g.fillStyle='#35424d';g.beginPath();g.arc(x,y+.7,r,0,2*Math.PI);g.fill();
+          g.fillStyle='#070c12';g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();
+        }else{
+          g.fillStyle='#33414d';g.fillRect(x,y,1.4,1.4);
+        }
       }
     }
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);ctx.drawImage(grid,0,0);
     const width=stacked?570:800,height=stacked?555:400;
-    scale=Math.min(w/width,(h-(stacked?76:26))/height);
+    scale=Math.min(w/width,(h-(stacked?86:lab===kinetics?65:26))/height);
     offsetX=(w-width*scale)/2;offsetY=(h-height*scale)/2;
     ctx.setTransform(scale*dpr,0,0,scale*dpr,offsetX*dpr,offsetY*dpr);
     ctx.save();

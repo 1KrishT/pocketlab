@@ -1,4 +1,7 @@
 export const name='Circuits', title='Circuits & Fuses', color='#ffcb63';
+export const explanation=`<p>The meter shows supply voltage, total current, equivalent resistance and power. Switch on X-Ray Math to see the current in each branch. The dots move in the direction electrons drift.</p>
+<p><strong>Try it.</strong> In Parallel, open one switch. The other branch still has a path through the battery.</p>
+<p>The LEDs here are ideal current indicators with no voltage drop. Real LEDs need current limiting and have a forward voltage. The 150 mA fuse heats up under overload. The simulated 0.5 Ω short trips it immediately. Keep short circuits in the simulation.</p>`;
 export const deck='Circuit settings';
 export const hint='Tap a switch to open or close the circuit',hintIcon='bolt';
 export const keys='Use the deck switches or press 1 and 2. Press F to reset the fuse.';
@@ -121,16 +124,20 @@ export function draw(c,s,sim,lens,t,locked){
     const a=x+101;
     box(a-14,y-13,28,26,'#223351');
     c.save();
-    const brightness=Math.min(1,i/.055);
-    if(i){c.shadowColor=hue;c.shadowBlur=10+brightness*36}
-    dot(a,y,21,'#081427');dot(a,y,18,i?hue:'#52627d');
+    const brightness=Math.sqrt(Math.min(1,i/.075));
+    dot(a,y,21,'#081427');dot(a,y,18,'#46566b');
+    if(i){
+      c.shadowColor=hue;c.shadowBlur=brightness*36;
+      c.globalAlpha=Math.min(1,.12+brightness*1.2);
+      dot(a,y,18,hue);c.globalAlpha=1;
+    }
     if(i)dot(a,y,14,'rgba(255,255,255,'+brightness*.74+')');
     dot(a-6,y-7,4,'#ffffffbe');c.restore();
     text('LED '+num,a,y+41,i?hue:'#8592ad');
     if(lens)text('I'+num+' = '+(i*1000).toFixed(1)+' mA',a-54,y-40,hue);
   }
-  box(44,57,712,301,'#101d35','#425778',17);
-  for(let x=64;x<752;x+=17)for(let y=73;y<353;y+=17)dot(x,y,1.9,'#273854');
+  box(44,57,712,301,'#192731','#4a606c',17);
+  for(let x=64;x<752;x+=17)for(let y=73;y<353;y+=17)dot(x,y,1.9,'#33434e');
   wire(97,121,246,121,z.i,0);
   wire(246,121,710,121,z.i1,1);
   wire(710,121,710,parallel?268:324,z.i1,1);
@@ -167,6 +174,6 @@ export function draw(c,s,sim,lens,t,locked){
     text(tip,460,202,pink,16);
   }
   else if(lens)text(z.i?'I = '+s.volts+' V / '+z.r.toFixed(1)+' Ω ≈ '+(z.i*1000).toFixed(1)+' mA':'Open path · I = 0 mA',447,202,color,18);
-  else text(sim.heat>0?'Fuse heat '+Math.floor(sim.heat*100)+'%':z.i?'CURRENT FLOWING':'OPEN CIRCUIT',458,203,sim.heat?color:'#849ec3');
+  else text(sim.heat>0?'Fuse heat '+Math.floor(sim.heat*100)+'%':z.i?'Closed circuit':'Open circuit',458,203,sim.heat?color:'#849ec3');
   return [s.volts+' V',(1000*z.i).toFixed(1)+' mA',(z.i?+z.r.toFixed(1):'∞')+' Ω',z.p.toFixed(2)+' W'];
 }
