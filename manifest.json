@@ -1,0 +1,24 @@
+{
+  "name": "PocketLab: The Hypothesis & Experiment Workbench",
+  "short_name": "PocketLab",
+  "description": "A hands-on workbench for light, circuits and molecules.",
+  "lang": "en",
+  "id": "./",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#090D16",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23090D16%22%2F%3E%3Cpath%20d%3D%22M9%204h6m-5%200v6L5%2018v2h14v-2l-5-8V4%22%20fill%3D%22none%22%20stroke%3D%22%23eeffff%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M10%2012h4l4%207H6zM6%207h2v2H6zm10-2h2v2h-2z%22%20fill%3D%22%2350f3d2%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M13%2015h2v2h-2zm-4%202h1v1H9z%22%2F%3E%3C%2Fsvg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23090D16%22%2F%3E%3Cpath%20d%3D%22M9%204h6m-5%200v6L5%2018v2h14v-2l-5-8V4%22%20fill%3D%22none%22%20stroke%3D%22%23eeffff%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M10%2012h4l4%207H6zM6%207h2v2H6zm10-2h2v2h-2z%22%20fill%3D%22%2350f3d2%22%2F%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M13%2015h2v2h-2zm-4%202h1v1H9z%22%2F%3E%3C%2Fsvg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
